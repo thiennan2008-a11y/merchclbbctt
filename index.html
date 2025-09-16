@@ -1,0 +1,114 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8">
+  <title>CLB Merch - Thanh toán chuyển khoản</title>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+  <style>
+    body { font-family: Arial, sans-serif; margin: 20px; }
+    h1 { color: #333; }
+    .section { margin-bottom: 20px; }
+    label { display: block; margin-top: 10px; }
+    input { padding: 5px; margin-top: 5px; width: 250px; }
+    .products input { width: 60px; }
+    .button { margin-top: 15px; padding: 10px 20px; cursor: pointer; }
+    .order { border: 1px solid #ccc; padding: 10px; margin-top: 15px; }
+  </style>
+</head>
+<body>
+  <h1>Đặt Merch CLB - Chuyển khoản</h1>
+
+  <div class="section">
+    <label>Tên khách hàng:</label>
+    <input id="name">
+
+    <label>Lớp:</label>
+    <input id="class">
+
+    <label>Link Facebook:</label>
+    <input id="fb">
+
+    <label>KPI cho ai (không bắt buộc):</label>
+    <input id="kpi">
+  </div>
+
+  <div class="section products">
+    <h3>Sản phẩm</h3>
+    Quạt (15k): <input type="number" id="quat" value="0"><br>
+    Móc khóa (18k): <input type="number" id="mockhoa" value="0"><br>
+    Túi tò te (69k): <input type="number" id="tui" value="0"><br>
+    Sticker (15k): <input type="number" id="sticker" value="0"><br>
+  </div>
+
+  <button class="button" onclick="submitOrder()">Đặt hàng</button>
+
+  <div id="qr"></div>
+  <div id="orders"></div>
+  <button class="button" onclick="exportExcel()">Xuất Excel Đơn hàng</button>
+
+  <script>
+    const orders = [];
+    const BANK_ID = "VCB"; // Vietcombank
+    const ACCOUNT_NO = "1041688983";
+    const ACCOUNT_NAME = "NGUYEN TRAN THIEN AN";
+
+    function submitOrder() {
+      const name = document.getElementById('name').value;
+      const lop = document.getElementById('class').value;
+      const fb = document.getElementById('fb').value;
+      const kpi = document.getElementById('kpi').value;
+
+      const quat = +document.getElementById('quat').value;
+      const mockhoa = +document.getElementById('mockhoa').value;
+      const tui = +document.getElementById('tui').value;
+      const sticker = +document.getElementById('sticker').value;
+
+      const total = quat*15000 + mockhoa*18000 + tui*69000 + sticker*15000;
+      if (total === 0) {
+        alert("Vui lòng chọn ít nhất 1 sản phẩm!");
+        return;
+      }
+
+      const orderId = Date.now();
+      const order = { orderId, name, lop, fb, kpi, quat, mockhoa, tui, sticker, total };
+      orders.push(order);
+
+      showQR(order);
+      renderOrders();
+    }
+
+    function showQR(order) {
+      const qrDiv = document.getElementById('qr');
+      const addInfo = `Ma${order.orderId}-${order.name}-${order.lop}`;
+      const url = `https://img.vietqr.io/image/${BANK_ID}-${ACCOUNT_NO}-compact.png?amount=${order.total}&addInfo=${encodeURIComponent(addInfo)}`;
+      qrDiv.innerHTML = `
+        <h3>Mã QR chuyển khoản cho ${order.name}</h3>
+        <img src="${url}" alt="QR Thanh toán">
+        <p><b>Ngân hàng:</b> ${BANK_ID} - <b>STK:</b> ${ACCOUNT_NO}</p>
+        <p><b>Chủ TK:</b> ${ACCOUNT_NAME}</p>
+        <p><b>Số tiền:</b> ${order.total.toLocaleString()}đ</p>
+        <p><b>Nội dung CK:</b> ${addInfo}</p>
+      `;
+    }
+
+    function renderOrders() {
+      const div = document.getElementById('orders');
+      div.innerHTML = '<h3>Danh sách đơn hàng</h3>';
+      orders.forEach(o => {
+        div.innerHTML += `<div class='order'>${o.name} - ${o.lop} - ${o.fb} - Tổng: ${o.total.toLocaleString()}đ</div>`;
+      });
+    }
+
+    function exportExcel() {
+      if (orders.length === 0) {
+        alert("Chưa có đơn hàng nào!");
+        return;
+      }
+      const ws = XLSX.utils.json_to_sheet(orders);
+      const wb = XLSX.utils.book_new();
+      XLSX.utils.book_append_sheet(wb, ws, "Orders");
+      XLSX.writeFile(wb, `orders_ck.xlsx`);
+    }
+  </script>
+</body>
+</html>
